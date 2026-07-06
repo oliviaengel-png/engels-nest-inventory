@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Beach House Inventory</title>
+<style>
+  :root{
+    --ink:#2B2E2E;
+    --canvas:#EFEAE1;
+    --canvas-2:#E4DDCF;
+    --sea:#7192AD;
+    --sea-dark:#4C6C87;
+    --brass:#B8863B;
+    --brick:#B1503F;
+    --rope:#C9BFAE;
+    --white:#FBFAF7;
+    --radius:3px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  @font-face{
+    font-family:'DockSlab';
+    src:local('Arial Black');
+  }
+  .app{max-width:920px;margin:0 auto;padding:20px 16px 60px;}
+
+  header.house-sign{
+    background:linear-gradient(180deg, var(--sea) 0%, var(--sea-dark) 100%);
+    color:var(--white);
+    border-radius:6px;
+    padding:22px 20px;
+    margin-bottom:18px;
+    box-shadow:0 3px 0 rgba(0,0,0,0.15);
+    position:relative;
+  }
+  header.house-sign h1{
+    font-family:'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-weight:600;
+    letter-spacing:0.5px;
+    font-size:32px;
+    margin:0 0 4px;
+  }
+  header.house-sign p{
+    margin:0;
+    font-size:13px;
+    color:#D7E4E0;
+    letter-spacing:0.3px;
+  }
+  .nail{
+    position:absolute;
+    width:8px;height:8px;
+    background:#8b7355;
+    border-radius:50%;
+    box-shadow:inset -1px -1px 1px rgba(0,0,0,0.4), 0 1px 1px rgba(255,255,255,0.2);
+  }
+  .nail.tl{top:8px;left:10px;}
+  .nail.tr{top:8px;right:10px;}
+
+  nav.tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .tab{
+    background:var(--white);
+    border:1px solid var(--rope);
+    color:var(--ink);
+    padding:8px 14px;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .tab:hover{border-color:var(--sea);}
+  .tab.active{
+    background:var(--sea);
+    border-color:var(--sea);
+    color:var(--white);
+  }
+  .tab.add-tab{
+    background:transparent;
+    border-style:dashed;
+    color:var(--sea-dark);
+  }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+  input[type=text], select, textarea{
+    font-family:inherit;
+    font-size:14px;
+    padding:9px 11px;
+    border:1px solid var(--rope);
+    border-radius:var(--radius);
+    background:var(--white);
+    color:var(--ink);
+  }
+  input[type=text]:focus, select:focus, textarea:focus, button:focus-visible{
+    outline:2px solid var(--sea);
+    outline-offset:1px;
+  }
+  .search-box{flex:1;min-width:160px;}
+  .filter-pills{display:flex;gap:6px;flex-wrap:wrap;}
+  .pill{
+    border:1px solid var(--rope);
+    background:var(--white);
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12.5px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .pill.active{background:var(--ink);color:var(--white);border-color:var(--ink);}
+
+  .btn-primary{
+    background:#EFE6D8;
+    color:var(--sea-dark);
+    border:1px solid #D9CBB2;
+    padding:9px 16px;
+    border-radius:var(--radius);
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    box-shadow:0 2px 0 #D9CBB2;
+  }
+  .btn-primary:hover{filter:brightness(1.03);}
+  .btn-primary:active{box-shadow:0 0 0 #D9CBB2;transform:translateY(2px);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px,1fr));
+    gap:18px;
+    margin-top:6px;
+  }
+
+  .label-card{
+    background:var(--white);
+    border-radius:2px;
+    padding:14px 14px 12px;
+    position:relative;
+    box-shadow:0 1px 3px rgba(0,0,0,0.12), 0 1px 0 rgba(0,0,0,0.04);
+    transform:rotate(var(--tilt, -0.6deg));
+    border:1px solid rgba(0,0,0,0.05);
+  }
+  .label-card::before{
+    content:"";
+    position:absolute;
+    top:-8px;
+    left:50%;
+    transform:translateX(-50%) rotate(-2deg);
+    width:60px;height:18px;
+    background:rgba(255,247,214,0.75);
+    border:1px solid rgba(0,0,0,0.04);
+    box-shadow:0 1px 2px rgba(0,0,0,0.08);
+  }
+  .label-card h3{
+    margin:4px 0 6px;
+    font-size:16px;
+    font-weight:700;
+    line-height:1.25;
+  }
+  .status-pill{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:999px;
+    letter-spacing:0.2px;
+    margin-bottom:8px;
+  }
+  .status-good{background:#DCEAE4;color:#2A5C46;}
+  .status-low{background:#F3E4C6;color:#8A5E12;}
+  .status-out{background:#F3D9D4;color:var(--brick);}
+
+  .card-meta{
+    font-size:12.5px;
+    color:#6b6b66;
+    margin:2px 0;
+  }
+  .card-meta b{color:var(--ink);font-weight:600;}
+  .card-notes{
+    font-size:12.5px;
+    color:#4a4a44;
+    margin-top:6px;
+    font-style:italic;
+  }
+  .card-actions{
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed var(--rope);
+  }
+  .icon-btn{
+    background:none;
+    border:none;
+    font-size:12.5px;
+    color:var(--sea-dark);
+    cursor:pointer;
+    font-weight:600;
+    padding:2px 4px;
+  }
+  .icon-btn.danger{color:var(--brick);}
+  .icon-btn:hover{text-decoration:underline;}
+
+  .empty-state{
+    text-align:center;
+    padding:50px 20px;
+    color:#6b6b66;
+  }
+  .empty-state .stamp{
+    font-size:40px;
+    margin-bottom:10px;
+  }
+  .empty-state button{margin-top:14px;}
+
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(30,32,30,0.45);
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    z-index:50;
+  }
+  .modal{
+    background:var(--white);
+    border-radius:6px;
+    width:100%;max-width:420px;
+    padding:22px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    max-height:88vh;
+    overflow-y:auto;
+  }
+  .modal h2{margin-top:0;font-size:18px;}
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:700;
+    margin-bottom:4px;
+    color:var(--sea-dark);
+  }
+  .field input, .field select, .field textarea{width:100%;}
+  .modal-actions{
+    display:flex;justify-content:flex-end;gap:10px;margin-top:16px;
+  }
+  .btn-ghost{
+    background:none;border:1px solid var(--rope);
+    padding:9px 14px;border-radius:var(--radius);
+    cursor:pointer;font-size:14px;color:var(--ink);
+  }
+  .status-radio-group{display:flex;gap:8px;}
+  .status-radio{
+    flex:1;text-align:center;
+    border:1px solid var(--rope);
+    border-radius:var(--radius);
+    padding:8px 4px;
+    font-size:12.5px;font-weight:600;
+    cursor:pointer;
+  }
+  .status-radio.sel-good.selected{background:#DCEAE4;border-color:#2A5C46;}
+  .status-radio.sel-low.selected{background:#F3E4C6;border-color:#8A5E12;}
+  .status-radio.sel-out.selected{background:#F3D9D4;border-color:var(--brick);}
+
+  .footer-note{
+    text-align:center;
+    font-size:12px;
+    color:#8a8a80;
+    margin-top:30px;
+  }
+  .loading-line{
+    text-align:center;padding:40px;color:#8a8a80;font-size:14px;
+  }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="loading-line">Loading the shelf…</div>
+</div>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwSbq1s5OPPIHm1DhZ49J9i2yoFGKYLQisNwE0XyyMgPaHBdXRuIy3llAmgfU6R1bhr/exec';
+let state = {
+  categories: ['Baby & Toddler', 'Everyday Essentials'],
+  items: [],
+  loaded: false
+};
+let ui = {
+  activeCategory: 'Baby & Toddler',
+  search: '',
+  statusFilter: 'all',
+  modal: null, // 'add-item' | 'edit-item' | 'add-category'
+  editingId: null
+};
+
+const tilts = [-1.1, 0.8, -0.4, 1.3, -0.9, 0.5];
+function tiltFor(id){
+  let sum = 0;
+  for (const c of String(id)) sum += c.charCodeAt(0);
+  return tilts[sum % tilts.length];
+}
+
+async function loadData(){
+  try{
+    const res = await fetch(APPS_SCRIPT_URL);
+    const parsed = await res.json();
+    state.categories = parsed.categories && parsed.categories.length ? parsed.categories : state.categories;
+    state.items = parsed.items || [];
+  }catch(e){
+    console.error('Load error', e);
+  }
+  state.loaded = true;
+  render();
+}
+
+async function saveData(){
+  try{
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        categories: state.categories,
+        items: state.items
+      })
+    });
+  }catch(e){
+    console.error('Save error', e);
+  }
+}
+
+function uid(){
+  return 'i' + Date.now() + Math.floor(Math.random()*1000);
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.innerText = str == null ? '' : str;
+  return d.innerHTML;
+}
+
+function statusLabel(s){
+  if(s === 'good') return 'Well stocked';
+  if(s === 'low') return 'Running low';
+  return 'Out';
+}
+function statusClass(s){
+  if(s === 'good') return 'status-good';
+  if(s === 'low') return 'status-low';
+  return 'status-out';
+}
+
+function timeAgo(ts){
+  if(!ts) return '';
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff/60000);
+  if(mins < 1) return 'just now';
+  if(mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins/60);
+  if(hrs < 24) return hrs + 'h ago';
+  const days = Math.floor(hrs/24);
+  if(days < 30) return days + 'd ago';
+  return new Date(ts).toLocaleDateString();
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if(!state.loaded){
+    app.innerHTML = '<div class="loading-line">Loading the shelf…</div>';
+    return;
+  }
+
+  const catItems = state.items.filter(it => it.category === ui.activeCategory);
+  const filtered = catItems.filter(it => {
+    const matchesSearch = !ui.search || it.name.toLowerCase().includes(ui.search.toLowerCase()) || (it.location||'').toLowerCase().includes(ui.search.toLowerCase());
+    const matchesStatus = ui.statusFilter === 'all' || it.status === ui.statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  let html = '';
+
+  html += `
+  <header class="house-sign">
+    <span class="nail tl"></span><span class="nail tr"></span>
+    <h1>The Engel's Nest Shelf</h1>
+    <p>Nantucket inventory</p>
+  </header>`;
+
+  html += '<nav class="tabs" role="tablist">';
+  state.categories.forEach(cat => {
+    const active = cat === ui.activeCategory ? 'active' : '';
+    html += `<button class="tab ${active}" role="tab" data-action="switch-tab" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+  });
+  html += `<button class="tab add-tab" data-action="open-add-category">+ Add category</button>`;
+  html += '</nav>';
+
+  html += `
+  <div class="toolbar">
+    <input type="text" class="search-box" id="search-input" placeholder="Search ${escapeHtml(ui.activeCategory.toLowerCase())}…" value="${escapeHtml(ui.search)}">
+    <div class="filter-pills">
+      <button class="pill ${ui.statusFilter==='all'?'active':''}" data-action="filter" data-status="all">All</button>
+      <button class="pill ${ui.statusFilter==='good'?'active':''}" data-action="filter" data-status="good">Stocked</button>
+      <button class="pill ${ui.statusFilter==='low'?'active':''}" data-action="filter" data-status="low">Low</button>
+      <button class="pill ${ui.statusFilter==='out'?'active':''}" data-action="filter" data-status="out">Out</button>
+    </div>
+    <button class="btn-primary" data-action="open-add-item">+ Add item</button>
+  </div>`;
+
+  if(filtered.length === 0){
+    if(catItems.length === 0){
+      html += `
+      <div class="empty-state">
+        <div class="stamp">&#127959;</div>
+        <p>Nothing logged in <b>${escapeHtml(ui.activeCategory)}</b> yet.<br>Be the first to note what's on the shelf.</p>
+        <button class="btn-primary" data-action="open-add-item">+ Add the first item</button>
+      </div>`;
+    } else {
+      html += `
+      <div class="empty-state">
+        <div class="stamp">&#128269;</div>
+        <p>No items match your search or filter.</p>
+      </div>`;
+    }
+  } else {
+    html += '<div class="grid">';
+    filtered.sort((a,b)=> (a.status==='out'?0:a.status==='low'?1:2) - (b.status==='out'?0:b.status==='low'?1:2) || a.name.localeCompare(b.name));
+    filtered.forEach(it => {
+      html += `
+      <div class="label-card" style="--tilt:${tiltFor(it.id)}deg">
+        <span class="status-pill ${statusClass(it.status)}">${statusLabel(it.status)}</span>
+        <h3>${escapeHtml(it.name)}</h3>
+        <div class="card-meta"><b>Qty:</b> ${escapeHtml(it.quantity || 'not noted')}</div>
+        ${it.location ? `<div class="card-meta"><b>Where:</b> ${escapeHtml(it.location)}</div>` : ''}
+        ${it.updatedBy ? `<div class="card-meta">Updated by ${escapeHtml(it.updatedBy)} &middot; ${timeAgo(it.updatedAt)}</div>` : ''}
+        ${it.notes ? `<div class="card-notes">"${escapeHtml(it.notes)}"</div>` : ''}
+        <div class="card-actions">
+          <button class="icon-btn" data-action="edit-item" data-id="${it.id}">Edit</button>
+          <button class="icon-btn danger" data-action="delete-item" data-id="${it.id}">Remove</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  html += `<p class="footer-note">Shared with everyone who opens this link &mdash; changes save automatically.</p>`;
+
+  app.innerHTML = html;
+  attachListeners();
+
+  if(ui.modal){
+    renderModal();
+  }
+}
+
+function renderModal(){
+  const existing = document.getElementById('modal-overlay');
+  if(existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'modal-overlay';
+
+  if(ui.modal === 'add-category'){
+    overlay.innerHTML = `
+    <div class="modal">
+      <h2>Add a category</h2>
+      <div class="field">
+        <label for="new-cat-name">Category name</label>
+        <input type="text" id="new-cat-name" placeholder="e.g. Beach Gear, Kitchen Basics">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" data-action="close-modal">Cancel</button>
+        <button class="btn-primary" data-action="save-category">Add category</button>
+      </div>
+    </div>`;
+  } else {
+    const editing = ui.modal === 'edit-item';
+    const item = editing ? state.items.find(i => i.id === ui.editingId) : null;
+    overlay.innerHTML = `
+    <div class="modal">
+      <h2>${editing ? 'Edit item' : 'Add item to ' + escapeHtml(ui.activeCategory)}</h2>
+      <div class="field">
+        <label for="f-name">What is it?</label>
+        <input type="text" id="f-name" placeholder="e.g. Diapers (size 3)" value="${item ? escapeHtml(item.name) : ''}">
+      </div>
+      <div class="field">
+        <label for="f-qty">Quantity on hand</label>
+        <input type="text" id="f-qty" placeholder="e.g. 2 packs, ~30 wipes" value="${item ? escapeHtml(item.quantity||'') : ''}">
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <div class="status-radio-group">
+          <div class="status-radio sel-good ${(!item || item.status==='good')?'selected':''}" data-action="pick-status" data-status="good">Stocked</div>
+          <div class="status-radio sel-low ${(item && item.status==='low')?'selected':''}" data-action="pick-status" data-status="low">Low</div>
+          <div class="status-radio sel-out ${(item && item.status==='out')?'selected':''}" data-action="pick-status" data-status="out">Out</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-loc">Where it's kept (optional)</label>
+        <input type="text" id="f-loc" placeholder="e.g. Hall closet, top shelf" value="${item ? escapeHtml(item.location||'') : ''}">
+      </div>
+      <div class="field">
+        <label for="f-notes">Notes (optional)</label>
+        <textarea id="f-notes" rows="2" placeholder="e.g. only for the 1-year-old, buy more before July 4th">${item ? escapeHtml(item.notes||'') : ''}</textarea>
+      </div>
+      <div class="field">
+        <label for="f-who">Your name</label>
+        <input type="text" id="f-who" placeholder="So the family knows who logged this" value="${item ? escapeHtml(item.updatedBy||'') : ''}">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" data-action="close-modal">Cancel</button>
+        <button class="btn-primary" data-action="save-item">${editing ? 'Save changes' : 'Add item'}</button>
+      </div>
+    </div>`;
+  }
+
+  document.body.appendChild(overlay);
+  overlay.dataset.pickedStatus = (ui.modal==='edit-item' && state.items.find(i=>i.id===ui.editingId)?.status) || 'good';
+
+  overlay.addEventListener('click', (e) => {
+    if(e.target === overlay){ ui.modal = null; renderModal_remove(); }
+  });
+  overlay.querySelectorAll('[data-action]').forEach(el => {
+    el.addEventListener('click', handleModalAction);
+  });
+}
+
+function renderModal_remove(){
+  const existing = document.getElementById('modal-overlay');
+  if(existing) existing.remove();
+}
+
+function handleModalAction(e){
+  const action = e.currentTarget.dataset.action;
+  const overlay = document.getElementById('modal-overlay');
+
+  if(action === 'close-modal'){
+    ui.modal = null;
+    renderModal_remove();
+  } else if(action === 'pick-status'){
+    overlay.dataset.pickedStatus = e.currentTarget.dataset.status;
+    overlay.querySelectorAll('.status-radio').forEach(el => el.classList.remove('selected'));
+    e.currentTarget.classList.add('selected');
+  } else if(action === 'save-category'){
+    const name = document.getElementById('new-cat-name').value.trim();
+    if(!name) return;
+    if(!state.categories.includes(name)){
+      state.categories.push(name);
+    }
+    ui.activeCategory = name;
+    ui.modal = null;
+    renderModal_remove();
+    saveData();
+    render();
+  } else if(action === 'save-item'){
+    const name = document.getElementById('f-name').value.trim();
+    if(!name){
+      document.getElementById('f-name').focus();
+      return;
+    }
+    const qty = document.getElementById('f-qty').value.trim();
+    const loc = document.getElementById('f-loc').value.trim();
+    const notes = document.getElementById('f-notes').value.trim();
+    const who = document.getElementById('f-who').value.trim();
+    const status = overlay.dataset.pickedStatus || 'good';
+
+    if(ui.modal === 'edit-item'){
+      const item = state.items.find(i => i.id === ui.editingId);
+      if(item){
+        item.name = name; item.quantity = qty; item.location = loc;
+        item.notes = notes; item.updatedBy = who; item.status = status;
+        item.updatedAt = Date.now();
+      }
+    } else {
+      state.items.push({
+        id: uid(),
+        category: ui.activeCategory,
+        name, quantity: qty, location: loc, notes, status,
+        updatedBy: who, updatedAt: Date.now()
+      });
+    }
+    ui.modal = null;
+    ui.editingId = null;
+    renderModal_remove();
+    saveData();
+    render();
+  }
+}
+
+function attachListeners(){
+  document.querySelectorAll('[data-action="switch-tab"]').forEach(el => {
+    el.addEventListener('click', () => {
+      ui.activeCategory = el.dataset.cat;
+      ui.search = '';
+      ui.statusFilter = 'all';
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="filter"]').forEach(el => {
+    el.addEventListener('click', () => {
+      ui.statusFilter = el.dataset.status;
+      render();
+    });
+  });
+  const searchInput = document.getElementById('search-input');
+  if(searchInput){
+    searchInput.addEventListener('input', (e) => {
+      ui.search = e.target.value;
+      render();
+      const el = document.getElementById('search-input');
+      if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  }
+  const addItemBtns = document.querySelectorAll('[data-action="open-add-item"]');
+  addItemBtns.forEach(el => el.addEventListener('click', () => {
+    ui.modal = 'add-item'; ui.editingId = null; render();
+  }));
+  const addCatBtn = document.querySelector('[data-action="open-add-category"]');
+  if(addCatBtn) addCatBtn.addEventListener('click', () => { ui.modal = 'add-category'; render(); });
+
+  document.querySelectorAll('[data-action="edit-item"]').forEach(el => {
+    el.addEventListener('click', () => {
+      ui.modal = 'edit-item'; ui.editingId = el.dataset.id; render();
+    });
+  });
+  document.querySelectorAll('[data-action="delete-item"]').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      const item = state.items.find(i => i.id === id);
+      if(item && confirm(`Remove "${item.name}" from the list?`)){
+        state.items = state.items.filter(i => i.id !== id);
+        saveData();
+        render();
+      }
+    });
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>
